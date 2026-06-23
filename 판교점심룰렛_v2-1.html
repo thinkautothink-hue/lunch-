@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>판교 점심 룰렛 🍽️</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+    background: #0f0f1a;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+  .subtitle { font-size: 12px; color: #6666aa; margin-bottom: 28px; }
+
+  .slot-wrap {
+    width: 100%;
+    max-width: 520px;
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 28px 28px 24px;
+    margin-bottom: 20px;
+  }
+  .slot-window {
+    overflow: hidden;
+    height: 88px;
+    position: relative;
+    border-radius: 8px;
+    background: #0f0f1a;
+    border: 1px solid #2a2a4a;
+    margin-bottom: 20px;
+  }
+  .slot-window::before, .slot-window::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 22px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .slot-window::before { top: 0; background: linear-gradient(#0f0f1a, transparent); }
+  .slot-window::after  { bottom: 0; background: linear-gradient(transparent, #0f0f1a); }
+
+  .slot-track {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    will-change: transform;
+  }
+  .slot-item {
+    height: 88px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 20px;
+  }
+  .cat-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .slot-name {
+    font-size: 20px;
+    font-weight: 500;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .detail-card {
+    background: #13132a;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 16px 18px;
+    min-height: 72px;
+  }
+  .detail-tip { font-size: 13px; color: #aaaacc; line-height: 1.6; margin-bottom: 10px; }
+  .detail-meta { display: flex; gap: 16px; font-size: 12px; color: #666699; flex-wrap: wrap; }
+  .detail-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .speed-label { font-size: 12px; color: #6666aa; flex-shrink: 0; }
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: #2a2a4a;
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: #6655dd;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .speed-val { font-size: 12px; color: #aaaacc; min-width: 40px; text-align: right; }
+
+  .btn-row { display: flex; gap: 10px; }
+  button {
+    flex: 1;
+    height: 46px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-toggle { background: #6655dd; color: #fff; }
+  .btn-toggle.running { background: #cc3344; }
+  .btn-next { background: #23233a; color: #aaaacc; flex: 0.55; }
+  .btn-random { background: #23233a; color: #aaaacc; flex: 0.55; }
+
+  .dots-row {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    max-width: 520px;
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #2a2a4a; transition: background 0.15s; }
+  .dot.active { background: #6655dd; }
+  .counter { font-size: 11px; color: #444466; text-align: center; margin-top: 10px; }
+
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .filter-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #2a2a4a;
+    background: #13132a;
+    color: #7777aa;
+    cursor: pointer;
+    height: auto;
+    flex: none;
+    font-weight: 400;
+    transition: none;
+  }
+  .filter-btn.on { background: #6655dd; color: #fff; border-color: #6655dd; }
+</style>
+</head>
+<body>
+
+<h1>🍽️ 판교 점심 룰렛</h1>
+<p class="subtitle">삼환하이펙스 · H스퀘어 · 유스페이스 · 주변 식당 총망라</p>
+
+<div class="slot-wrap">
+  <div class="slot-window">
+    <div class="slot-track" id="track"></div>
+  </div>
+
+  <div class="detail-card" id="detail">
+    <div class="detail-tip" id="dtip">▶ 시작을 눌러보세요!</div>
+    <div class="detail-meta">
+      <span id="dloc">📍 –</span>
+      <span id="ddist">🚶 –</span>
+      <span id="dcat">🏷️ –</span>
+    </div>
+  </div>
+
+  <div style="height:14px"></div>
+
+  <div class="filter-row" id="filter-row"></div>
+
+  <div class="speed-row">
+    <span class="speed-label">속도</span>
+    <input type="range" id="speed" min="1" max="5" value="3" step="1">
+    <span class="speed-val" id="speed-val">1초 4개</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-toggle" id="toggleBtn" onclick="toggle()">▶ 시작</button>
+    <button class="btn-next" onclick="stepNext()">다음 →</button>
+    <button class="btn-random" onclick="randomPick()">🎲 랜덤</button>
+  </div>
+</div>
+
+<div class="dots-row" id="dots"></div>
+<div class="counter" id="counter"></div>
+
+<script>
+const ALL = [
+  {name:"미쁜선순대", cat:"한식", dist:"24m"},
+  {name:"기달임", cat:"한식", dist:"27m"},
+  {name:"뉴욕 전기구이", cat:"고기", dist:"28m"},
+  {name:"디엣테이블", cat:"샐러드", dist:"27m"},
+  {name:"밥볶다(동판교점)", cat:"한식", dist:"27m"},
+  {name:"백소정(판교점)", cat:"한식", dist:"27m"},
+  {name:"보배반점(판교테크노밸리점)", cat:"중식", dist:"27m"},
+  {name:"수국정 판교", cat:"한식", dist:"28m"},
+  {name:"신제주해장국(판교점)", cat:"한식", dist:"27m"},
+  {name:"오늘은샐러드", cat:"샐러드", dist:"28m"},
+  {name:"차차식당", cat:"한식", dist:"27m"},
+  {name:"타코익스체인지", cat:"기타", dist:"27m"},
+  {name:"평안", cat:"한식", dist:"27m"},
+  {name:"행복청국장보리밥", cat:"한식", dist:"28m"},
+  {name:"효카츠", cat:"돈까스", dist:"27m"},
+  {name:"원조닭한마리칼국수", cat:"국수", dist:"29m"},
+  {name:"킹콩부대찌개(동판교점)", cat:"한식", dist:"31m"},
+  {name:"탄탄면공방", cat:"라멘", dist:"31m"},
+  {name:"불고기 온소반(판교본점)", cat:"한식", dist:"33m"},
+  {name:"만찬(슈마우스)", cat:"기타", dist:"41m"},
+  {name:"서울전통육개장(판교하이펙스점)", cat:"한식", dist:"41m"},
+  {name:"엠에스생감자치킨", cat:"치킨", dist:"41m"},
+  {name:"오덮", cat:"한식", dist:"41m"},
+  {name:"제비면가", cat:"국수", dist:"41m"},
+  {name:"이황식당", cat:"한식", dist:"74m"},
+  {name:"규식당", cat:"한식", dist:"92m"},
+  {name:"계란집", cat:"한식", dist:"91m"},
+  {name:"명품보쌈", cat:"분식", dist:"92m"},
+  {name:"베이징스토리(판교점)", cat:"중식", dist:"92m"},
+  {name:"본도시락(판교테크노밸리점)", cat:"한식", dist:"91m"},
+  {name:"북청집", cat:"한식", dist:"91m"},
+  {name:"삼군 김치찌개", cat:"한식", dist:"91m"},
+  {name:"엠에스생감자치킨", cat:"치킨", dist:"92m"},
+  {name:"하동곰탕(화수분)", cat:"한식", dist:"91m"},
+  {name:"오샐러드", cat:"샐러드", dist:"100m"},
+  {name:"이태리부대찌개(판교직영점)", cat:"한식", dist:"100m"},
+  {name:"키친준", cat:"기타", dist:"100m"},
+  {name:"코이라멘(판교점)", cat:"라멘", dist:"115m"},
+  {name:"통통낙지마을", cat:"한식", dist:"115m"},
+  {name:"고향옥 얼큰순대국(삼평점)", cat:"한식", dist:"131m"},
+  {name:"봉피양(판교점)", cat:"한식", dist:"131m"},
+  {name:"상아김밥(판교점)", cat:"분식", dist:"131m"},
+  {name:"원조감자탕일미집(판교점)", cat:"한식", dist:"131m"},
+  {name:"해도락", cat:"한식", dist:"132m"},
+  {name:"오니기리와이규동(판교테크노밸리점)", cat:"일식", dist:"142m"},
+  {name:"자연횟집(판교점)", cat:"일식", dist:"143m"},
+  {name:"신라마라탕(판교점)", cat:"중식", dist:"149m"},
+  {name:"락앤원", cat:"기타", dist:"157m"},
+  {name:"마마스포", cat:"기타", dist:"157m"},
+  {name:"명동칼국수 샤브샤브 판교테크노밸리점", cat:"국수", dist:"158m"},
+  {name:"본우리반상(판교H스퀘어점)", cat:"한식", dist:"158m"},
+  {name:"샐러드박스(판교H스퀘어점)", cat:"샐러드", dist:"157m"},
+  {name:"예술 작품을 빚다 비즐", cat:"돈까스", dist:"157m"},
+  {name:"조마루감자탕(판교점)", cat:"한식", dist:"157m"},
+  {name:"테이블스푼컵스프", cat:"기타", dist:"157m"},
+  {name:"푸가(판교점)", cat:"카페", dist:"158m"},
+  {name:"프레퍼스다이어트푸드(판교점)", cat:"샐러드", dist:"158m"},
+  {name:"한촌설렁탕(판교테크노밸리점)", cat:"한식", dist:"157m"},
+  {name:"홍호아(판교점)", cat:"기타", dist:"157m"},
+  {name:"김치도가(판교테크노밸리점)", cat:"한식", dist:"161m"},
+  {name:"베어스타코(판교점)", cat:"기타", dist:"161m"},
+  {name:"서호돈가스(판교H스퀘어점)", cat:"돈까스", dist:"161m"},
+  {name:"스마일쿡", cat:"기타", dist:"161m"},
+  {name:"헤비스테이크(판교테크노밸리점)", cat:"스테이크", dist:"161m"},
+  {name:"오한수 우육면가(판교점)", cat:"국수", dist:"171m"},
+  {name:"딜라잇푸드(ABN타워)", cat:"기타", dist:"181m"},
+  {name:"제주은희네해장국(판교점)", cat:"한식", dist:"180m"},
+  {name:"슈퍼타이(판교테크노밸리점)", cat:"태국", dist:"189m"},
+  {name:"마리앤마사(판교점)", cat:"기타", dist:"202m"},
+  {name:"이야기돌", cat:"기타", dist:"211m"},
+  {name:"빈티지1988", cat:"기타", dist:"155m"},
+  {name:"오니기리와이규동(판교테크노밸리점) KIOSK", cat:"일식", dist:"154m"},
+  {name:"재크와콩나물", cat:"한식", dist:"155m"},
+  {name:"기름짜는 김밥집", cat:"분식", dist:"157m"},
+  {name:"김밥천국(판교테크노밸리점)", cat:"분식", dist:"157m"},
+  {name:"듬박이찌개(판교점)", cat:"한식", dist:"157m"},
+  {name:"양문(판교점)", cat:"중식", dist:"267m"},
+  {name:"한마음 정육식당(판교테크노밸리점)", cat:"고기", dist:"267m"},
+  {name:"화포식당(판교점)", cat:"고기", dist:"267m"},
+  {name:"매콤돈가스칡냉면(판교점)", cat:"돈까스", dist:"280m"},
+  {name:"이든활어", cat:"일식", dist:"280m"},
+  {name:"중경별곡마라탕상권", cat:"중식", dist:"293m"},
+  {name:"소호정", cat:"한식", dist:"307m"},
+  {name:"토속상황삼계탕", cat:"한식", dist:"307m"},
+  {name:"버거킹(판교유스페이스점)", cat:"패스트푸드", dist:"317m"},
+  {name:"써브웨이(판교테크노밸리점)", cat:"패스트푸드", dist:"317m"},
+  {name:"일상화식", cat:"일식", dist:"317m"},
+  {name:"올프스덴", cat:"양식", dist:"328m"},
+  {name:"규카츠정 판교점", cat:"규카츠", dist:"161m"},
+  {name:"고다이 주방", cat:"일식", dist:"33m"},
+  {name:"삼미칼국수", cat:"국수", dist:"33m"},
+  {name:"이황라멘", cat:"라멘", dist:"104m"},
+];
+
+const CAT_STYLE = {
+  "한식":     {bg:"#1a3a1a", fg:"#7ccc7c"},
+  "일식":     {bg:"#0a2a4a", fg:"#88bbee"},
+  "중식":     {bg:"#3a0a0a", fg:"#ee7777"},
+  "라멘":     {bg:"#3a2a00", fg:"#ddaa44"},
+  "국수":     {bg:"#3a2a00", fg:"#ddaa44"},
+  "돈까스":   {bg:"#3a0a2a", fg:"#dd88bb"},
+  "규카츠":   {bg:"#3a0a2a", fg:"#dd88bb"},
+  "스테이크": {bg:"#3a0a0a", fg:"#ee7777"},
+  "고기":     {bg:"#3a1000", fg:"#ff9955"},
+  "샐러드":   {bg:"#003a2a", fg:"#44ddaa"},
+  "분식":     {bg:"#2a1a3a", fg:"#bb88ee"},
+  "태국":     {bg:"#002a3a", fg:"#44bbdd"},
+  "양식":     {bg:"#1a2a3a", fg:"#88aacc"},
+  "카페":     {bg:"#2a1a00", fg:"#ddaa55"},
+  "패스트푸드":{bg:"#2a2a1a", fg:"#cccc66"},
+  "치킨":     {bg:"#3a1a00", fg:"#ffaa44"},
+  "기타":     {bg:"#1a1a2a", fg:"#8888aa"},
+};
+
+const SPEED_MAP  = {1:500, 2:300, 3:220, 4:160, 5:110};
+const SPEED_LABEL= {1:"1초 2개", 2:"1초 3개", 3:"1초 4개", 4:"1초 6개", 5:"1초 9개"};
+
+let activeFilters = new Set();
+let filteredData  = [...ALL];
+let currentIdx    = 0;
+let running       = false;
+let intervalId    = null;
+
+const track   = document.getElementById('track');
+const dotsWrap= document.getElementById('dots');
+const counter = document.getElementById('counter');
+
+function getStyle(cat) {
+  return CAT_STYLE[cat] || CAT_STYLE["기타"];
+}
+
+function buildFilters() {
+  const cats = [...new Set(ALL.map(r => r.cat))].sort();
+  const row  = document.getElementById('filter-row');
+  const all  = document.createElement('button');
+  all.className = 'filter-btn on';
+  all.textContent = '전체';
+  all.dataset.cat = '__all__';
+  all.onclick = () => toggleFilter('__all__', all);
+  row.appendChild(all);
+  cats.forEach(cat => {
+    const btn = document.createElement('button');
+    const st  = getStyle(cat);
+    btn.className = 'filter-btn';
+    btn.textContent = cat;
+    btn.dataset.cat = cat;
+    btn.onclick = () => toggleFilter(cat, btn);
+    row.appendChild(btn);
+  });
+}
+
+function toggleFilter(cat, btn) {
+  if (cat === '__all__') {
+    activeFilters.clear();
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  } else {
+    document.querySelector('[data-cat="__all__"]').classList.remove('on');
+    if (activeFilters.has(cat)) {
+      activeFilters.delete(cat);
+      btn.classList.remove('on');
+      if (activeFilters.size === 0) {
+        document.querySelector('[data-cat="__all__"]').classList.add('on');
+      }
+    } else {
+      activeFilters.add(cat);
+      btn.classList.add('on');
+    }
+  }
+  applyFilter();
+}
+
+function applyFilter() {
+  filteredData = activeFilters.size === 0
+    ? [...ALL]
+    : ALL.filter(r => activeFilters.has(r.cat));
+  currentIdx = 0;
+  buildTrack();
+  buildDots();
+  showItem(0);
+  if (running) {
+    clearInterval(intervalId);
+    startInterval();
+  }
+}
+
+function buildTrack() {
+  const extended = [...filteredData, ...filteredData, ...filteredData];
+  track.innerHTML = '';
+  extended.forEach(r => {
+    const st  = getStyle(r.cat);
+    const el  = document.createElement('div');
+    el.className = 'slot-item';
+    el.innerHTML = `
+      <span class="cat-badge" style="background:${st.bg};color:${st.fg}">${r.cat}</span>
+      <span class="slot-name">${r.name}</span>
+    `;
+    track.appendChild(el);
+  });
+}
+
+function buildDots() {
+  dotsWrap.innerHTML = '';
+  filteredData.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    dotsWrap.appendChild(d);
+  });
+}
+
+function showItem(idx) {
+  if (!filteredData.length) return;
+  const r      = filteredData[idx];
+  const offset = (idx + filteredData.length) * 88;
+  track.style.transition = running
+    ? 'transform 0.18s cubic-bezier(0.25,0.46,0.45,0.94)'
+    : 'none';
+  track.style.transform = `translateY(-${offset}px)`;
+
+  document.getElementById('dtip').textContent    = r.name;
+  document.getElementById('dloc').textContent    = '📍 삼환하이펙스 주변';
+  document.getElementById('ddist').textContent   = '🚶 ' + r.dist;
+  document.getElementById('dcat').textContent    = '🏷️ ' + r.cat;
+  counter.textContent = (idx + 1) + ' / ' + filteredData.length;
+
+  const allDots = dotsWrap.querySelectorAll('.dot');
+  allDots.forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+function getInterval() { return SPEED_MAP[document.getElementById('speed').value] || 220; }
+
+function startInterval() {
+  intervalId = setInterval(() => {
+    currentIdx = (currentIdx + 1) % filteredData.length;
+    showItem(currentIdx);
+  }, getInterval());
+}
+
+function start() {
+  running = true;
+  document.getElementById('toggleBtn').textContent = '⏸ 멈추기';
+  document.getElementById('toggleBtn').classList.add('running');
+  startInterval();
+}
+
+function stop() {
+  running = false;
+  clearInterval(intervalId);
+  document.getElementById('toggleBtn').textContent = '▶ 시작';
+  document.getElementById('toggleBtn').classList.remove('running');
+  showItem(currentIdx);
+}
+
+function toggle() { if (running) stop(); else start(); }
+
+function stepNext() {
+  if (running) stop();
+  currentIdx = (currentIdx + 1) % filteredData.length;
+  showItem(currentIdx);
+}
+
+function randomPick() {
+  if (running) stop();
+  currentIdx = Math.floor(Math.random() * filteredData.length);
+  showItem(currentIdx);
+}
+
+document.getElementById('speed').addEventListener('input', function() {
+  document.getElementById('speed-val').textContent = SPEED_LABEL[this.value];
+  if (running) {
+    clearInterval(intervalId);
+    startInterval();
+  }
+});
+
+buildFilters();
+buildTrack();
+buildDots();
+showItem(0);
+document.getElementById('speed-val').textContent = SPEED_LABEL[3];
+</script>
+</body>
+</html>
